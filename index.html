@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <title>КиноХаб</title>
+</head>
+<body>
+
+    <div id="match-overlay" class="match-overlay">
+        <div class="match-content">
+            <h1>❤️ IT'S A MATCH! ❤️</h1>
+            <p style="margin-top:-10px; opacity: 0.8;">Вы оба выбрали этот фильм!</p>
+            <img id="match-poster" src="">
+            <h2 id="match-title"></h2>
+            <button class="main-btn" onclick="closeMatch()">Круто, смотрим!</button>
+        </div>
+    </div>
+
+    <div id="admin-entry-btn" onclick="showAdmin()" style="display:none; position:fixed; top:15px; right:15px; z-index:100; font-size:24px; cursor:pointer; opacity:0.5;">⚙️</div>
+
+    <div id="screen-mood" class="screen">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1>КиноХаб</h1>
+            <button class="filter-icon-btn" onclick="showFilters()">⚙️ Фильтры</button>
+        </div>
+        
+        <div class="roulette-banner" onclick="showRoulette()">
+            <div style="font-size: 32px;">🎲</div>
+            <div><b>Кино-Рулетка</b><br><span style="font-size:13px; opacity:0.7">Случайный выбор</span></div>
+        </div>
+
+        <div class="tinder-banner" onclick="showPairSelection()">
+            <div style="font-size: 32px;">🔥</div>
+            <div><b>Парный просмотр</b><br><span style="font-size:13px; opacity:0.7">Выбирай с другом</span></div>
+        </div>
+
+        <p class="subtitle" style="margin-top: 25px">Выбери настроение (с учётом фильтров):</p>
+        <div class="mood-grid">
+            <button class="mood-btn" onclick="startRec('laugh')">😂 Посмеяться</button>
+            <button class="mood-btn" onclick="startRec('scary')">😱 Испугаться</button>
+            <button class="mood-btn" onclick="startRec('mystery')">🕵️‍♂️ Тайна</button>
+            <button class="mood-btn" onclick="startRec('action')">💥 Экшн</button>
+        </div>
+        
+        <button class="text-link" onclick="showOnboarding()">⭐ Редактор любимых фильмов</button>
+    </div>
+
+    <div id="screen-filters" class="screen">
+        <h1>Фильтры</h1>
+        <p class="subtitle">Эти настройки будут влиять на все режимы.</p>
+        
+        <div class="filter-section">
+            <h3>📅 Год выхода</h3>
+            <div class="chips-container" id="filter-year-chips">
+                <div class="chip active" onclick="setFilter('year', '', this)">Любой</div>
+                <div class="chip" onclick="setFilter('year', 'old', this)">До 2000</div>
+                <div class="chip" onclick="setFilter('year', '2000-2010', this)">2000-2010</div>
+                <div class="chip" onclick="setFilter('year', '2010-2020', this)">2010-2020</div>
+                <div class="chip" onclick="setFilter('year', 'new', this)">2020+</div>
+            </div>
+        </div>
+
+        <div class="filter-section">
+            <h3>⭐️ Рейтинг (TMDb)</h3>
+            <div class="chips-container" id="filter-rating-chips">
+                <div class="chip active" onclick="setFilter('rating', '', this)">Любой</div>
+                <div class="chip" onclick="setFilter('rating', '6', this)">6.0+</div>
+                <div class="chip" onclick="setFilter('rating', '7', this)">7.0+</div>
+                <div class="chip" onclick="setFilter('rating', '8', this)">8.0+</div>
+            </div>
+        </div>
+
+        <div class="filter-section">
+            <h3>⏳ Длительность</h3>
+            <div class="chips-container" id="filter-duration-chips">
+                <div class="chip active" onclick="setFilter('duration', '', this)">Любая</div>
+                <div class="chip" onclick="setFilter('duration', 'short', this)">До 1.5ч</div>
+                <div class="chip" onclick="setFilter('duration', 'medium', this)">1.5ч - 2ч</div>
+                <div class="chip" onclick="setFilter('duration', 'long', this)">Более 2ч</div>
+            </div>
+        </div>
+
+        <button class="main-btn" onclick="showScreen('screen-mood')" style="margin-top: 30px;">Применить</button>
+    </div>
+
+    <div id="screen-admin" class="screen">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1>Админ панель</h1>
+            <span onclick="showScreen('screen-mood')" style="color:#0a84ff; cursor:pointer;">Закрыть</span>
+        </div>
+        
+        <h3 style="margin-top:20px;">Сегодня</h3>
+        <div class="stats-container">
+            <div class="stats-card-modern">
+                <div class="stat-icon" style="color:#30d158">⚡️</div>
+                <div class="stat-info"><div class="stat-val" id="stat-active-today">0</div><div class="stat-lbl">Активных</div></div>
+            </div>
+            <div class="stats-card-modern">
+                <div class="stat-icon" style="color:#0a84ff">👶</div>
+                <div class="stat-info"><div class="stat-val" id="stat-new-today">0</div><div class="stat-lbl">Новых</div></div>
+            </div>
+        </div>
+
+        <h3 style="margin-top:20px;">Вчера</h3>
+        <div class="stats-container">
+            <div class="stats-card-modern">
+                <div class="stat-icon" style="color:#888">⚡️</div>
+                <div class="stat-info"><div class="stat-val" id="stat-active-yesterday">0</div><div class="stat-lbl">Активных</div></div>
+            </div>
+            <div class="stats-card-modern">
+                <div class="stat-icon" style="color:#888">👶</div>
+                <div class="stat-info"><div class="stat-val" id="stat-new-yesterday">0</div><div class="stat-lbl">Новых</div></div>
+            </div>
+        </div>
+
+        <h3 style="margin-top:20px;">За период</h3>
+        <div style="background:#1c1c1e; padding:15px; border-radius:16px; border:1px solid #333;">
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <input type="date" id="date-start" class="admin-date-input">
+                <input type="date" id="date-end" class="admin-date-input">
+            </div>
+            <button class="main-btn btn-secondary" style="padding:10px;" onclick="getCustomStats()">Показать статистику</button>
+            <div id="custom-stats-res" style="margin-top:10px; display:none; justify-content:space-around;">
+                 <div><b>Активных:</b> <span id="custom-active">0</span></div>
+                 <div><b>Новых:</b> <span id="custom-new">0</span></div>
+            </div>
+        </div>
+
+        <h3 style="margin-top:20px;">Пользователи</h3>
+        <button class="main-btn btn-secondary" onclick="loadUserList()">📜 Загрузить список (последние 50)</button>
+        <div id="user-list-container" class="admin-list" style="margin-top:10px; max-height:300px; overflow-y:auto; display:none;"></div>
+
+        <h3 style="margin-top:20px;">Рефералы</h3>
+        <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <input type="text" id="new-ref-name" placeholder="Название (напр. inst)" class="admin-input" style="margin-bottom:0;">
+            <button class="main-btn" style="width: auto;" onclick="createRefLink()">+</button>
+        </div>
+        <div id="ref-list" class="admin-list"></div>
+        
+        <h3>Рассылка</h3>
+        <textarea id="broadcast-text" rows="4" placeholder="Текст рассылки..." class="admin-input"></textarea>
+        <button class="main-btn" onclick="sendBroadcast()" style="margin-top:10px;">📤 Отправить</button>
+    </div>
+
+    <div id="screen-pair-select" class="screen" style="text-align: center;">
+        <h1 style="margin-top: 40px;">Парный режим</h1>
+        <p class="subtitle">Один создает комнату, второй вводит код.</p>
+        <button class="main-btn" onclick="setupTinderHost()" style="margin-bottom: 15px;">👑 Создать комнату</button>
+        <button class="main-btn btn-secondary" onclick="showJoinRoom()">🔑 Ввести код</button>
+        <button class="text-link" onclick="showScreen('screen-mood')">Назад</button>
+    </div>
+
+    <div id="screen-tinder-setup" class="screen" style="text-align: center;">
+        <h1 style="margin-top: 40px;">Код комнаты</h1>
+        <div class="code-display" id="room-code-display">---</div>
+        <button id="ready-btn" class="main-btn" style="margin-top:30px" onclick="setReady()">Я готов!</button>
+        <p id="waiting-status" style="display:none; color:#ffcc00; margin-top:15px;">⏳ Ожидаем партнера...</p>
+        <button class="text-link" onclick="showScreen('screen-pair-select')">Назад</button>
+    </div>
+
+    <div id="screen-join-room" class="screen" style="text-align: center;">
+        <h1 style="margin-top: 40px;">Введи код</h1>
+        <input type="number" id="join-code-input" placeholder="12345" class="code-input">
+        <button class="main-btn" style="margin-top:20px" onclick="joinRoomAction()">Войти</button>
+        <button class="text-link" onclick="showScreen('screen-pair-select')">Назад</button>
+    </div>
+
+    <div id="screen-main" class="screen">
+        <div class="card">
+            <div class="rating-badge" id="rec-rating"></div>
+            <img id="rec-poster">
+            <div class="card-content">
+                <div id="rec-tag" class="reason-tag">РЕКОМЕНДАЦИЯ</div>
+                <div id="rec-title" class="card-title"></div>
+                <div id="rec-desc" class="card-desc"></div>
+                <div class="actions">
+                    <div id="normal-actions">
+                        <button class="main-btn" id="watch-now-btn">Смотреть фильм</button>
+                        <div class="row-actions">
+                            <button class="main-btn btn-secondary btn-watched" onclick="nextRec()">Уже видел</button>
+                            <button class="main-btn btn-secondary" onclick="nextRec()">Дальше</button>
+                        </div>
+                    </div>
+                    <div id="tinder-actions" class="row-actions" style="display:none; margin-top:10px;">
+                        <button class="main-btn" style="background: #2c2c2e; color: #ff453a;" onclick="tinderSwipe(false)">👎 Не хочу</button>
+                        <button class="main-btn" style="background: #30d158; color: #fff;" onclick="tinderSwipe(true)">❤️ Хочу</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="text-link" onclick="showScreen('screen-mood')">В главное меню</button>
+    </div>
+
+    <div id="screen-roulette" class="screen" style="text-align: center;">
+        <h1>Рулетка</h1>
+        <p class="subtitle">Полный рандом. Рискнёшь?</p>
+        <div id="roulette-start-view">
+            <button class="big-spin-btn" onclick="spinRoulette()">🎲<br>КРУТИТЬ</button>
+        </div>
+        <div id="roulette-result-view" style="display: none;">
+            <div class="card" style="margin-top: 10px;">
+                <div class="rating-badge" id="r-rating"></div>
+                <img id="r-poster">
+                <div class="card-content" style="text-align: left;">
+                    <div class="reason-tag" style="color: #ff2d55;">СЛУЧАЙНЫЙ ВЫБОР</div>
+                    <div id="r-title" class="card-title"></div>
+                    <div id="r-desc" class="card-desc"></div>
+                    <div class="actions">
+                        <button class="main-btn" id="r-watch-btn">Смотреть фильм</button>
+                        <button class="main-btn btn-secondary" onclick="spinRoulette()">🎲 Крутить еще раз</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="text-link" onclick="showScreen('screen-mood')">Назад</button>
+    </div>
+
+    <div id="screen-onboarding" class="screen">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1>Мой вкус</h1>
+            <span onclick="showScreen('screen-mood')" style="color:#0a84ff; cursor:pointer;">Закрыть</span>
+        </div>
+        <p class="subtitle">Добавь фильмы, которые тебе нравятся, чтобы улучшить рекомендации.</p>
+        <input type="text" id="search-input" placeholder="🔍 Найти любимый фильм..." oninput="handleSearch(this.value)">
+        
+        <div id="grid"></div>
+        <div id="loading-indicator" style="text-align:center; padding:20px; display:none; color:#888;">Загрузка...</div>
+        <div class="bottom-bar">
+            <button id="save-prefs-btn" class="main-btn" onclick="saveAndExit()">Сохранить</button>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); 
+
+        let myUserId = tg.initDataUnsafe?.user?.id || Math.floor(Math.random() * 10000000); 
+        let myUsername = tg.initDataUnsafe?.user?.username || "unknown";
+        // Получаем параметр start_param (для рефералок)
+        let startParam = tg.initDataUnsafe?.start_param || ""; 
+        let botUsername = "";
+
+        let globalFilters = { year: "", rating: "", duration: "" };
+        let userGenres = "";
+        let selectedMoviesMap = new Map();
+        let moviesQueue = []; 
+        let currentMode = "normal"; 
+        let currentRoomId = null;
+        let tinderInterval = null;
+        let waitingInterval = null;
+        let currentPage = 1;
+        let isLoading = false;
+        let currentSearchQuery = "";
+
+        async function init() {
+            // Передаем start_param на бэкенд при регистрации
+            const regRes = await fetch('/api/register_webapp', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    user_id: myUserId, 
+                    username: myUsername,
+                    start_param: startParam // <--- ВАЖНО для рефералов
+                })
+            });
+            
+            checkAdminStatus();
+            const res = await fetch(`/api/get_prefs?user_id=${myUserId}`);
+            const data = await res.json();
+            if (data.movies && Array.isArray(data.movies)) {
+                data.movies.forEach(m => selectedMoviesMap.set(m.id, m));
+            }
+            if (data.has_prefs) userGenres = data.genres;
+            showScreen('screen-mood');
+        }
+
+        // --- ФИЛЬТРЫ ---
+        function showFilters() { showScreen('screen-filters'); }
+        function setFilter(type, value, elem) {
+            globalFilters[type] = value;
+            const container = document.getElementById(`filter-${type}-chips`);
+            const chips = container.getElementsByClassName('chip');
+            for(let c of chips) c.classList.remove('active');
+            elem.classList.add('active');
+        }
+        function getFilterQuery() {
+            return `&year=${globalFilters.year}&rating=${globalFilters.rating}&duration=${globalFilters.duration}`;
+        }
+
+        // --- АДМИНКА ---
+        async function checkAdminStatus() {
+            try {
+                const res = await fetch(`/api/check_admin?user_id=${myUserId}`);
+                const data = await res.json();
+                if(data.is_admin) {
+                    document.getElementById('admin-entry-btn').style.display = 'block';
+                    botUsername = data.bot_username;
+                }
+            } catch(e) {}
+        }
+
+        async function showAdmin() {
+            showScreen('screen-admin');
+            const res = await fetch(`/api/admin/stats?user_id=${myUserId}`);
+            const data = await res.json();
+            if(data.error) return;
+
+            document.getElementById('stat-active-today').innerText = data.stats_today.active;
+            document.getElementById('stat-new-today').innerText = data.stats_today.new;
+            document.getElementById('stat-active-yesterday').innerText = data.stats_yesterday.active;
+            document.getElementById('stat-new-yesterday').innerText = data.stats_yesterday.new;
+
+            renderRefList(data.referrals);
+        }
+
+        async function getCustomStats() {
+            const start = document.getElementById('date-start').value;
+            const end = document.getElementById('date-end').value;
+            if(!start || !end) return alert("Выберите даты");
+            
+            const res = await fetch(`/api/admin/custom_stats?user_id=${myUserId}&start=${start}&end=${end}`);
+            const data = await res.json();
+            
+            document.getElementById('custom-active').innerText = data.active;
+            document.getElementById('custom-new').innerText = data.new;
+            document.getElementById('custom-stats-res').style.display = 'flex';
+        }
+
+        async function loadUserList() {
+            const list = document.getElementById('user-list-container');
+            list.innerHTML = "Загрузка...";
+            list.style.display = 'block';
+            
+            const res = await fetch(`/api/admin/users_list?user_id=${myUserId}`);
+            const data = await res.json();
+            
+            list.innerHTML = "";
+            data.users.forEach(u => {
+                list.innerHTML += `
+                <div class="stat-row">
+                    <div style="font-size:13px;">
+                        <div style="color:#fff; font-weight:bold;">${u.username == "unknown" ? "Без ника" : "@"+u.username}</div>
+                        <div style="color:#666; font-size:11px;">ID: ${u.id}</div>
+                    </div>
+                    <div style="color:#888; font-size:12px;">${u.date.split('T')[0]}</div>
+                </div>`;
+            });
+        }
+
+        function renderRefList(referrals) {
+            const list = document.getElementById('ref-list');
+            list.innerHTML = "";
+            if(!referrals || referrals.length === 0) {
+                list.innerHTML = "<div style='padding:15px; color:#666;'>Нет реферальных ссылок</div>";
+                return;
+            }
+            // Формируем ссылку на ПРИЛОЖЕНИЕ с параметром
+            const appLinkBase = `t.me/${botUsername}/${"app"}`; // Или "webapp", зависит от Short name в BotFather
+            // Для надежности используем ссылку на бота с startapp
+            const botLinkBase = `t.me/${botUsername}?startapp=`;
+
+            referrals.forEach(ref => {
+                const link = `${botLinkBase}${ref.ref_id}`;
+                list.innerHTML += `
+                <div class="stat-row" style="flex-direction:column; align-items:flex-start;">
+                    <div style="font-weight:bold; color:#fff; display:flex; justify-content:space-between; width:100%;">
+                        <span>${ref.ref_id}</span>
+                        <span style="color:#30d158;">${ref.count} чел.</span>
+                    </div>
+                    <div style="font-size:12px; color:#0a84ff; margin-top:5px; word-break:break-all; cursor:pointer;" onclick="navigator.clipboard.writeText('${link}');alert('Ссылка скопирована: ${link}')">
+                        Копировать ссылку 📋
+                    </div>
+                </div>`;
+            });
+        }
+
+        async function createRefLink() {
+            const name = document.getElementById('new-ref-name').value.trim();
+            if(!name) return alert("Введите название");
+            
+            const res = await fetch('/api/admin/create_ref', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({admin_id: myUserId, ref_id: name})
+            });
+            const data = await res.json();
+            if(data.status === "ok") {
+                document.getElementById('new-ref-name').value = "";
+                showAdmin();
+            } else {
+                alert("Ошибка или такой реф уже есть");
+            }
+        }
+
+        async function sendBroadcast() {
+            const text = document.getElementById('broadcast-text').value;
+            if(!text) return;
+            if(!confirm("Отправить всем?")) return;
+            await fetch('/api/admin/broadcast', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({admin_id: myUserId, text: text})
+            });
+            document.getElementById('broadcast-text').value = "";
+            alert("Рассылка запущена");
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (tinderInterval) { clearInterval(tinderInterval); tinderInterval = null; }
+            if (waitingInterval) { clearInterval(waitingInterval); waitingInterval = null; }
+        }
+
+        // ОСТАЛЬНЫЕ ФУНКЦИИ (БЕЗ ИЗМЕНЕНИЙ)
+        // Копируй эти функции из старого кода, они не менялись
+        // showPairSelection, setupTinderHost, showJoinRoom, joinRoomAction, setReady...
+        // startRec, nextRec, renderCard, showOnboarding, handleSearch, loadMoreMovies...
+        // renderGrid, createMovieCard, saveAndExit, showRoulette, spinRoulette...
+        
+        // ВАЖНО: Ниже я вставил код функций полностью для корректной работы файла
+
+        function showPairSelection() { showScreen('screen-pair-select'); }
+        async function setupTinderHost() {
+            const res = await fetch(`/api/create_room?user_id=${myUserId}`);
+            const data = await res.json();
+            currentRoomId = data.room_id;
+            document.getElementById('room-code-display').innerText = currentRoomId;
+            const btn = document.getElementById('ready-btn');
+            btn.disabled = false; btn.innerText = "Я готов!"; btn.style.opacity = "1";
+            document.getElementById('waiting-status').style.display = 'none';
+            showScreen('screen-tinder-setup');
+        }
+        function showJoinRoom() { showScreen('screen-join-room'); }
+        async function joinRoomAction() {
+            const code = document.getElementById('join-code-input').value.trim();
+            if(code.length < 4) return alert("Неверный код");
+            currentRoomId = code;
+            const btn = document.getElementById('ready-btn');
+            btn.disabled = false; btn.innerText = "Я готов!";
+            document.getElementById('room-code-display').innerText = currentRoomId;
+            showScreen('screen-tinder-setup');
+        }
+        async function setReady() {
+            document.getElementById('ready-btn').disabled = true;
+            document.getElementById('waiting-status').style.display = 'block';
+            await fetch(`/api/set_ready?room_id=${currentRoomId}&user_id=${myUserId}`);
+            waitingInterval = setInterval(checkRoomStart, 2000);
+        }
+        async function checkRoomStart() {
+            const res = await fetch(`/api/check_room_start?room_id=${currentRoomId}`);
+            const data = await res.json();
+            if (data.start) { clearInterval(waitingInterval); startTinderGame(); }
+        }
+        async function startTinderGame() {
+            currentMode = "tinder";
+            moviesQueue = []; 
+            const res = await fetch(`/api/popular?page=1&room_id=${currentRoomId}${getFilterQuery()}`); 
+            const data = await res.json();
+            moviesQueue = data.results;
+            showScreen('screen-main');
+            renderCard();
+            tinderInterval = setInterval(checkForMatch, 2000);
+        }
+        async function tinderSwipe(liked) {
+            if (moviesQueue.length === 0) return;
+            const movie = moviesQueue[0];
+            if (liked) {
+                const res = await fetch(`/api/like_movie?room_id=${currentRoomId}&user_id=${myUserId}&movie_id=${movie.id}&title=${encodeURIComponent(movie.title)}&poster=${movie.poster_path}`);
+                const data = await res.json();
+                if (data.match) { showMatchOverlay(movie); return; }
+            }
+            moviesQueue.shift();
+            if (moviesQueue.length > 0) renderCard();
+            else { 
+                const res = await fetch(`/api/popular?page=2&room_id=${currentRoomId}${getFilterQuery()}`);
+                const data = await res.json();
+                if(data.results && data.results.length > 0) { moviesQueue = data.results; renderCard(); } 
+                else { alert("Фильмы закончились!"); showScreen('screen-mood'); }
+            }
+        }
+        async function checkForMatch() {
+            const res = await fetch(`/api/check_matches?room_id=${currentRoomId}`);
+            const data = await res.json();
+            if (data.match) { clearInterval(tinderInterval); showMatchOverlay({ title: data.title, poster_path: data.poster }); }
+        }
+        function showMatchOverlay(movie) {
+            const ov = document.getElementById('match-overlay');
+            ov.style.display = 'flex';
+            document.getElementById('match-title').innerText = movie.title;
+            document.getElementById('match-poster').src = "https://image.tmdb.org/t/p/w500" + movie.poster_path;
+            tg.HapticFeedback.notificationOccurred('success');
+        }
+        function closeMatch() { document.getElementById('match-overlay').style.display = 'none'; showScreen('screen-mood'); }
+
+        async function startRec(mood) {
+            currentMode = "normal";
+            moviesQueue = [];
+            const res = await fetch(`/api/recommend?genres=${userGenres}&mood=${mood}${getFilterQuery()}`);
+            const data = await res.json();
+            if (data.results && data.results.length > 0) {
+                moviesQueue = data.results.filter(m => m.poster_path && m.overview);
+                showScreen('screen-main');
+                renderCard();
+            } else {
+                alert("Ничего не найдено. Попробуй изменить фильтры.");
+                showScreen('screen-mood');
+            }
+        }
+        function nextRec() {
+            moviesQueue.shift();
+            if (moviesQueue.length === 0) { alert("Фильмы в этой подборке кончились."); showScreen('screen-mood'); return; }
+            renderCard();
+        }
+        function renderCard() {
+            const movie = moviesQueue[0];
+            if (!movie) return;
+            document.getElementById('rec-poster').src = "https://image.tmdb.org/t/p/w500" + movie.poster_path;
+            document.getElementById('rec-title').innerText = movie.title;
+            document.getElementById('rec-rating').innerText = "⭐ " + (movie.vote_average || 0).toFixed(1);
+            document.getElementById('rec-desc').innerText = movie.overview || "Описание отсутствует.";
+            document.getElementById('watch-now-btn').onclick = () => window.open(`https://www.google.com/search?q=смотреть+онлайн+фильм+${movie.title}`);
+            const normalBtns = document.getElementById('normal-actions');
+            const tinderBtns = document.getElementById('tinder-actions');
+            if (currentMode === 'tinder') { normalBtns.style.display = 'none'; tinderBtns.style.display = 'flex'; document.getElementById('rec-tag').innerText = "ПАРНЫЙ ПРОСМОТР"; }
+            else { normalBtns.style.display = 'block'; tinderBtns.style.display = 'none'; document.getElementById('rec-tag').innerText = "РЕКОМЕНДАЦИЯ"; }
+        }
+
+        function showOnboarding() {
+            showScreen('screen-onboarding');
+            currentPage = 1;
+            currentSearchQuery = "";
+            document.getElementById('grid').innerHTML = '';
+            loadMoreMovies();
+        }
+        document.getElementById('screen-onboarding').addEventListener('scroll', function() {
+            if (isLoading) return;
+            if (this.scrollTop + this.clientHeight >= this.scrollHeight - 100) loadMoreMovies();
+        });
+        function handleSearch(query) {
+            currentSearchQuery = query;
+            currentPage = 1;
+            document.getElementById('grid').innerHTML = '';
+            clearTimeout(window.searchTimeout);
+            window.searchTimeout = setTimeout(() => { loadMoreMovies(); }, 500);
+        }
+        async function loadMoreMovies() {
+            if (isLoading) return;
+            isLoading = true;
+            document.getElementById('loading-indicator').style.display = 'block';
+            let url = currentSearchQuery.length > 0 
+                      ? `/api/search?query=${currentSearchQuery}&page=${currentPage}` 
+                      : `/api/search?page=${currentPage}${getFilterQuery()}`; 
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.results && data.results.length > 0) { renderGrid(data.results, false, !!currentSearchQuery); currentPage++; }
+            } catch (e) {}
+            isLoading = false;
+            document.getElementById('loading-indicator').style.display = 'none';
+        }
+        function renderGrid(movies, clear = false, isSearch = false) {
+             const grid = document.getElementById('grid');
+             if (clear) grid.innerHTML = '';
+             if (currentPage === 1 && !isSearch && selectedMoviesMap.size > 0 && !clear) {
+                const title = document.createElement('div');
+                title.className = 'section-title';
+                title.innerText = 'Выбрано вами:';
+                grid.appendChild(title);
+                selectedMoviesMap.forEach(movie => grid.appendChild(createMovieCard(movie)));
+                const sep = document.createElement('div');
+                sep.className = 'section-title';
+                sep.innerText = 'Лента:';
+                grid.appendChild(sep);
+             }
+             movies.forEach(m => {
+                 if(!m.poster_path || !m.title) return;
+                 if(!isSearch && selectedMoviesMap.has(m.id) && !clear) return;
+                 grid.appendChild(createMovieCard(m));
+             });
+        }
+        function createMovieCard(m) {
+             const item = document.createElement('div');
+             item.className = 'movie-item ' + (selectedMoviesMap.has(m.id) ? 'selected' : '');
+             item.innerHTML = `<img src="https://image.tmdb.org/t/p/w500${m.poster_path}"><p>${m.title}</p>`;
+             item.onclick = () => {
+                 if (selectedMoviesMap.has(m.id)) selectedMoviesMap.delete(m.id);
+                 else selectedMoviesMap.set(m.id, m);
+                 item.classList.toggle('selected');
+             };
+             return item;
+        }
+        async function saveAndExit() {
+             let allGenres = new Set();
+             let list = [];
+             selectedMoviesMap.forEach(m => { list.push(m); if(m.genre_ids) m.genre_ids.forEach(id => allGenres.add(id)); });
+             userGenres = Array.from(allGenres).join(',');
+             await fetch('/api/save_prefs', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user_id: String(myUserId), genres: userGenres, movies: list}) });
+             showScreen('screen-mood');
+        }
+        function showRoulette() { showScreen('screen-roulette'); document.getElementById('roulette-start-view').style.display = 'block'; document.getElementById('roulette-result-view').style.display = 'none'; }
+        async function spinRoulette() {
+             const res = await fetch('/api/roulette');
+             const movie = await res.json();
+             if (!movie.title) return;
+             document.getElementById('roulette-start-view').style.display = 'none';
+             document.getElementById('roulette-result-view').style.display = 'block';
+             document.getElementById('r-poster').src = "https://image.tmdb.org/t/p/w500" + movie.poster_path;
+             document.getElementById('r-title').innerText = movie.title;
+             document.getElementById('r-desc').innerText = movie.overview || "";
+        }
+
+        init();
+    </script>
+</body>
+</html>
